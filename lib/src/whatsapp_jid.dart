@@ -1,0 +1,94 @@
+/// The addresses a linked device names chats and people by, and the ids it
+/// names messages by.
+library;
+
+/// Which server a [WhatsAppJid] is on, which says what it names.
+enum WhatsAppJidServer {
+  /// A person, by phone number: `61400000000@s.whatsapp.net`.
+  phoneNumber('s.whatsapp.net'),
+
+  /// A person, by LID, the account id WhatsApp gives in place of a phone
+  /// number: `123456789012345@lid`.
+  lid('lid'),
+
+  /// A group chat: `120363000000000000@g.us`.
+  group('g.us');
+
+  const WhatsAppJidServer(this.wire);
+
+  /// The part after the `@`.
+  final String wire;
+}
+
+/// A WhatsApp address with no device: a person by phone number or LID, or
+/// a group. Only [parse] makes one.
+final class WhatsAppJid {
+  const WhatsAppJid._(this.user, this.server);
+
+  /// The part before the `@`.
+  final String user;
+  final WhatsAppJidServer server;
+
+  /// [s] as an address; null unless it is `user@server` on one of the
+  /// [WhatsAppJidServer]s, with a user that server gives out: a phone
+  /// number's digits, a LID's digits, or a group's digits (an old group's
+  /// `creator-timestamp` among them). A device (`user:4@…`) is refused.
+  static WhatsAppJid? parse(String s) {
+    final at = s.indexOf('@');
+    if (at < 0) return null;
+    final user = s.substring(0, at);
+    final rest = s.substring(at + 1);
+    for (final server in WhatsAppJidServer.values) {
+      if (server.wire != rest) continue;
+      final valid = switch (server) {
+        WhatsAppJidServer.phoneNumber => _phoneNumber,
+        WhatsAppJidServer.lid => _lid,
+        WhatsAppJidServer.group => _group,
+      };
+      return valid.hasMatch(user) ? WhatsAppJid._(user, server) : null;
+    }
+    return null;
+  }
+
+  static final _phoneNumber = RegExp(r'^[1-9][0-9]{5,14}$');
+  static final _lid = RegExp(r'^[1-9][0-9]{0,19}$');
+  static final _group = RegExp(r'^[1-9][0-9]{4,29}(-[1-9][0-9]{4,19})?$');
+
+  /// The address as WhatsApp writes it, `user@server`.
+  String get value => '$user@${server.wire}';
+
+  @override
+  bool operator ==(Object other) =>
+      other is WhatsAppJid && other.user == user && other.server == server;
+
+  @override
+  int get hashCode => Object.hash(user, server);
+
+  @override
+  String toString() => value;
+}
+
+/// A message's id within its chat, as the stanza's `id` carries it, such
+/// as `3EB0C127D4A5B2F1A8E9`. Only [parse] makes one.
+final class WhatsAppMessageId {
+  const WhatsAppMessageId._(this.value);
+
+  final String value;
+
+  /// [s] as a message id; null unless it is 1 to 128 letters, digits, or
+  /// `.`, `_`, `:` and `-`.
+  static WhatsAppMessageId? parse(String s) =>
+      _id.hasMatch(s) ? WhatsAppMessageId._(s) : null;
+
+  static final _id = RegExp(r'^[A-Za-z0-9._:-]{1,128}$');
+
+  @override
+  bool operator ==(Object other) =>
+      other is WhatsAppMessageId && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => value;
+}

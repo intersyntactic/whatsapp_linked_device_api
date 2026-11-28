@@ -1,0 +1,20 @@
+name: is_whatsapp_linked_device_api
+description: >-
+  What a WhatsApp linked device reports: one entry per message or poll vote
+  it receives, with the chat, sender and time each came with, as the relay
+  records it and whatsapp_module reads it back.
+# Between releases main is `<next>-dev`, so whoever builds on it by path or
+# git ref can see it moves; the release commit drops `-dev`.
+version: 0.1.0-dev
+repository: https://github.com/intersyntactic/whatsapp_linked_device_api
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  checked_json: ^0.4.0
+
+dev_dependencies:
+  analyzer: ^14.7.0
+  lints: ^6.1.0
+  test: ^1.33.0
