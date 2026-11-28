@@ -5,7 +5,7 @@ import 'package:is_whatsapp_linked_device_api/is_whatsapp_linked_device_api.dart
 import 'package:test/test.dart';
 
 WhatsAppJid _jid(String s) => WhatsAppJid.parse(s)!;
-WhatsAppMessageId _id(String s) => WhatsAppMessageId.parse(s)!;
+LinkedMessageId _id(String s) => LinkedMessageId.parse(s)!;
 
 /// [entry] written as text and read back, as a relay and its reader do.
 LinkedEntry _roundTrip(LinkedEntry entry) =>
@@ -17,7 +17,20 @@ void main() {
     phoneNumber: _jid('61400000001@s.whatsapp.net'),
   )!;
   final sentAt = DateTime.utc(2026, 11, 28, 3, 41, 7);
-  final groupChat = _jid('120363000000000001@g.us');
+  final groupChat = LinkedChat.parse('120363000000000001@g.us')!;
+  final reply = LinkedMessage(
+    chat: LinkedChat.parse('123456789012345@lid')!,
+    id: _id('3EB0REPLY'),
+    sender: sender,
+    sentAt: sentAt,
+    fromThisAccount: false,
+    content: const LinkedText('agreed'),
+    replyTo: LinkedReply(
+      id: _id('3EB0C127D4A5B2F1A8E9'),
+      author: LinkedSender.of(lid: _jid('987654321098765@lid'))!,
+      preview: 'shall we?',
+    ),
+  );
 
   final message = LinkedMessage(
     chat: groupChat,
@@ -54,6 +67,7 @@ void main() {
       ('text', message),
       ('poll', poll),
       ('vote', vote),
+      ('reply in a direct message', reply),
     ]) {
       test(name, () {
         final back = _roundTrip(entry);
@@ -82,6 +96,21 @@ void main() {
         'content': {'kind': 'text', 'text': 'hello'},
       }),
     );
+  });
+
+  test('a vote is kind poll-vote, and a reply carries what it quotes', () {
+    expect(vote.toJson().string('kind'), 'poll-vote');
+    expect(reply.toJson().object('replyTo'), {
+      'id': '3EB0C127D4A5B2F1A8E9',
+      'author': {'lid': '987654321098765@lid'},
+      'preview': 'shall we?',
+    });
+  });
+
+  test('a direct message\'s chat is a LID, never a phone number', () {
+    expect(LinkedChat.parse('123456789012345@lid')?.isGroup, isFalse);
+    expect(LinkedChat.parse('120363000000000001@g.us')?.isGroup, isTrue);
+    expect(LinkedChat.parse('61400000001@s.whatsapp.net'), isNull);
   });
 
   test('a local sentAt is written as UTC', () {
@@ -127,6 +156,16 @@ void main() {
       (
         'a status broadcast as the chat',
         good.withFields({'chat': 'status@broadcast'}),
+      ),
+      (
+        'a phone number as the chat',
+        good.withFields({'chat': '61400000001@s.whatsapp.net'}),
+      ),
+      (
+        'a reply with no author',
+        good.withFields({
+          'replyTo': {'id': '3EB0'},
+        }),
       ),
       ('a local sentAt', good.withFields({'sentAt': '2026-11-28T03:41:07'})),
       ('an empty id', good.withFields({'id': ''})),

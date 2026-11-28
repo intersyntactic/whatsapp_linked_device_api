@@ -12,9 +12,14 @@ all three cases:
 
 - `LinkedMessage`: a message a person sees. Its `content` is a `LinkedText`, a `LinkedPoll`,
   or an `UnknownLinkedContent`.
-- `LinkedPollVote`: a vote, already decrypted into the names of the selected options. `poll`
-  is the id of the `LinkedPoll` message voted in. A later vote from the same voter replaces
-  an earlier one, and an empty `selected` takes the vote back.
+  A reply carries `replyTo`: the quoted message's id, its author (a `LinkedSender`), and
+  the quoted text when the reply includes it.
+- `LinkedPollVote` (kind `poll-vote`): a vote, already decrypted into the names of the
+  selected options. `poll` is the id of the `LinkedPoll` message voted in. A later vote from
+  the same voter replaces an earlier one, and an empty `selected` takes the vote back. A
+  vote itself holds the SHA-256 of each option's name, so naming options loses nothing. A
+  vote in a poll this device never received (one sent before it was linked) can't be
+  decrypted, so it is never an entry.
 - `UnknownLinkedEntry`: a kind this version doesn't know, kept whole. The same goes for
   `UnknownLinkedContent`. A newer writer can add a kind without breaking an older reader,
   and passing one on loses nothing.
@@ -24,7 +29,10 @@ A known kind is read strictly: a field missing, extra, of the wrong type or malf
 
 Every known entry carries:
 
-- `chat`: the other person for a direct message, or the group.
+- `chat`: a `LinkedChat`, which is the other person's LID for a direct message, or the group.
+  A person can arrive under their phone number in one stanza and their LID in the next, so a
+  direct message's chat is always the LID: one person is one chat. The writer resolves a
+  phone number to its LID before it writes, and `LinkedChat` refuses a phone number.
 - `id`: the message's id within that chat, the stanza's `id`.
 - `sender`: a `LinkedSender` with the person's LID, their phone number, or both when the
   stanza gave both. At least one is always there.
@@ -46,7 +54,8 @@ Every known entry carries:
 
 `WhatsAppJid` is an address with no device: `…@s.whatsapp.net` (a phone number), `…@lid` or
 `…@g.us`. Only `parse` makes one, and it refuses a device (`user:4@…`), a broadcast and any
-other server. `WhatsAppMessageId` is a message id, also made only by `parse`.
+other server. `LinkedMessageId` is a message id, also made only by `parse`. It is a
+stanza's id, not the Cloud API's `wamid.…`.
 
 These are the linked device's addresses. They are not the Cloud API's ids that
 `is_conversation_vocabulary`'s `WhatsAppChat` uses, although both name a phone number by the

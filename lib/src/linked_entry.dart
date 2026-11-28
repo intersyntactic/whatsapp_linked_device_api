@@ -8,7 +8,7 @@ import 'whatsapp_jid.dart';
 /// Which kind of entry a JSON object's `kind` names.
 enum LinkedEntryKind {
   message('message'),
-  pollVote('pollVote');
+  pollVote('poll-vote');
 
   const LinkedEntryKind(this.wire);
 
@@ -24,7 +24,7 @@ enum LinkedEntryKind {
 
 /// What a reader dedupes on: delivery is at least once, so the same event
 /// can be reported twice, always with the same chat and message id.
-typedef LinkedEntryKey = ({WhatsAppJid chat, WhatsAppMessageId id});
+typedef LinkedEntryKey = ({LinkedChat chat, LinkedMessageId id});
 
 /// One event a linked device received.
 ///
@@ -60,12 +60,12 @@ sealed class KnownLinkedEntry extends LinkedEntry {
     required this.fromThisAccount,
   });
 
-  /// The chat it was sent in: the other person for a direct message, or
-  /// the group.
-  final WhatsAppJid chat;
+  /// The chat it was sent in: the other person's LID for a direct message,
+  /// or the group. The same person is always the same chat.
+  final LinkedChat chat;
 
   /// The message's id within [chat], the stanza's `id`.
-  final WhatsAppMessageId id;
+  final LinkedMessageId id;
 
   final LinkedSender sender;
 
@@ -110,12 +110,16 @@ final class LinkedMessage extends KnownLinkedEntry {
     required super.sentAt,
     required super.fromThisAccount,
     required this.content,
+    this.replyTo,
   });
 
   final LinkedMessageContent content;
 
+  /// The message this one replies to, when it is a reply.
+  final LinkedReply? replyTo;
+
   factory LinkedMessage._fromJson(JsonObject json) {
-    _allowOnly(json, {..._commonFields, 'content'}, 'LinkedMessage');
+    _allowOnly(json, {..._commonFields, 'content', 'replyTo'}, 'LinkedMessage');
     final common = _readCommon(json);
     return LinkedMessage(
       chat: common.chat,
@@ -124,6 +128,10 @@ final class LinkedMessage extends KnownLinkedEntry {
       sentAt: common.sentAt,
       fromThisAccount: common.fromThisAccount,
       content: LinkedMessageContent.fromJson(json.object('content')),
+      replyTo: switch (json.objectOrNull('replyTo')) {
+        final reply? => LinkedReply.fromJson(reply),
+        null => null,
+      },
     );
   }
 
@@ -131,11 +139,47 @@ final class LinkedMessage extends KnownLinkedEntry {
   JsonObject toJson() => JsonObject.of({
     ..._commonJson(LinkedEntryKind.message),
     'content': content.toJson(),
+    'replyTo': ?replyTo?.toJson(),
+  });
+}
+
+/// What a reply quotes, from the message's context info: the quoted
+/// message's id (`stanzaId`) and who wrote it (`participant`, in both forms
+/// when the stanza gives both).
+final class LinkedReply {
+  const LinkedReply({required this.id, required this.author, this.preview});
+
+  /// The quoted message's id, in the same chat.
+  final LinkedMessageId id;
+
+  final LinkedSender author;
+
+  /// The quoted text as the reply carries it, when it carries any.
+  final String? preview;
+
+  /// [json] as a reply, read strictly.
+  factory LinkedReply.fromJson(JsonObject json) {
+    _allowOnly(json, const {'id', 'author', 'preview'}, 'LinkedReply');
+    return LinkedReply(
+      id: _messageId(json, 'id'),
+      author: LinkedSender.fromJson(json.object('author')),
+      preview: json.stringOrNull('preview'),
+    );
+  }
+
+  JsonObject toJson() => JsonObject.of({
+    'id': id.value,
+    'author': author.toJson(),
+    'preview': ?preview,
   });
 }
 
 /// A vote in a poll, decrypted by the writer into the options' names.
 /// [id] is the vote's own message id; [poll] is the poll's.
+///
+/// A vote is encrypted with a secret only the poll's message carries, so a
+/// vote in a poll this device never received (one sent before it was
+/// linked) cannot be read and is never an entry.
 final class LinkedPollVote extends KnownLinkedEntry {
   const LinkedPollVote({
     required super.chat,
@@ -148,11 +192,15 @@ final class LinkedPollVote extends KnownLinkedEntry {
   });
 
   /// The id of the [LinkedPoll] message voted in, in the same [chat].
-  final WhatsAppMessageId poll;
+  final LinkedMessageId poll;
 
   /// The names of the options the voter now has selected, as the poll
   /// wrote them. A later vote from the same voter replaces this one; an
   /// empty list takes their vote back.
+  ///
+  /// Naming options is not a loss: a vote itself holds the SHA-256 of each
+  /// selected option's name, so two options with the same name are one
+  /// option to WhatsApp too.
   final List<String> selected;
 
   factory LinkedPollVote._fromJson(JsonObject json) {
@@ -339,8 +387,8 @@ final class UnknownLinkedContent extends LinkedMessageContent {
 }
 
 typedef _Common = ({
-  WhatsAppJid chat,
-  WhatsAppMessageId id,
+  LinkedChat chat,
+  LinkedMessageId id,
   LinkedSender sender,
   DateTime sentAt,
   bool fromThisAccount,
@@ -348,8 +396,8 @@ typedef _Common = ({
 
 _Common _readCommon(JsonObject json) => (
   chat:
-      WhatsAppJid.parse(json.string('chat')) ??
-      (throw JsonFieldException('chat', 'a WhatsApp address')),
+      LinkedChat.parse(json.string('chat')) ??
+      (throw JsonFieldException('chat', 'a LID or a group')),
   id: _messageId(json, 'id'),
   sender: LinkedSender.fromJson(json.object('sender')),
   sentAt: switch (DateTime.tryParse(json.string('sentAt'))) {
@@ -359,8 +407,8 @@ _Common _readCommon(JsonObject json) => (
   fromThisAccount: json.boolean('fromThisAccount'),
 );
 
-WhatsAppMessageId _messageId(JsonObject json, String field) =>
-    WhatsAppMessageId.parse(json.string(field)) ??
+LinkedMessageId _messageId(JsonObject json, String field) =>
+    LinkedMessageId.parse(json.string(field)) ??
     (throw JsonFieldException(field, 'a WhatsApp message id'));
 
 void _allowOnly(JsonObject json, Set<String> fields, String what) {
