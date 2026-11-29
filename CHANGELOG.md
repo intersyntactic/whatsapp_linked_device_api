@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0-dev
+## 0.2.0
 
 - **Breaking:** `LinkedMessage.mentionsThisAccount`, whether the message @mentions this
   account. Always written, and false in a direct message.
