@@ -12,8 +12,13 @@ all three cases:
 
 - `LinkedMessage`: a message a person sees. Its `content` is a `LinkedText`, a `LinkedPoll`,
   or an `UnknownLinkedContent`.
-  A reply carries `replyTo`: the quoted message's id, its author (a `LinkedSender`), and
-  the quoted text when the reply includes it.
+  A reply carries `replyTo`: the quoted message's id, its author (a `LinkedSender`),
+  `fromThisAccount` (whether this account wrote the quoted message), and the quoted text
+  when the reply includes it.
+  `mentionsThisAccount` says whether the message @mentions this account, by its LID or its
+  phone number; it is always false in a direct message. With `replyTo.fromThisAccount`, it
+  tells a reader whether a group message is addressed to this account, without the reader
+  knowing the account's ids.
 - `LinkedPollVote` (kind `poll-vote`): a vote, already decrypted into the names of the
   selected options. `poll` is the id of the `LinkedPoll` message voted in. A later vote from
   the same voter replaces an earlier one, and an empty `selected` takes the vote back. A

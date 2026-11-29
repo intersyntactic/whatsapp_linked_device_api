@@ -110,16 +110,27 @@ final class LinkedMessage extends KnownLinkedEntry {
     required super.sentAt,
     required super.fromThisAccount,
     required this.content,
+    required this.mentionsThisAccount,
     this.replyTo,
   });
 
   final LinkedMessageContent content;
 
+  /// Whether it @mentions this account: its context info's `mentionedJid`
+  /// names the account by its LID or its phone number. Always false in a
+  /// direct message, where there is no one to mention.
+  final bool mentionsThisAccount;
+
   /// The message this one replies to, when it is a reply.
   final LinkedReply? replyTo;
 
   factory LinkedMessage._fromJson(JsonObject json) {
-    _allowOnly(json, {..._commonFields, 'content', 'replyTo'}, 'LinkedMessage');
+    _allowOnly(json, {
+      ..._commonFields,
+      'content',
+      'mentionsThisAccount',
+      'replyTo',
+    }, 'LinkedMessage');
     final common = _readCommon(json);
     return LinkedMessage(
       chat: common.chat,
@@ -128,6 +139,7 @@ final class LinkedMessage extends KnownLinkedEntry {
       sentAt: common.sentAt,
       fromThisAccount: common.fromThisAccount,
       content: LinkedMessageContent.fromJson(json.object('content')),
+      mentionsThisAccount: json.boolean('mentionsThisAccount'),
       replyTo: switch (json.objectOrNull('replyTo')) {
         final reply? => LinkedReply.fromJson(reply),
         null => null,
@@ -139,6 +151,7 @@ final class LinkedMessage extends KnownLinkedEntry {
   JsonObject toJson() => JsonObject.of({
     ..._commonJson(LinkedEntryKind.message),
     'content': content.toJson(),
+    'mentionsThisAccount': mentionsThisAccount,
     'replyTo': ?replyTo?.toJson(),
   });
 }
@@ -147,22 +160,38 @@ final class LinkedMessage extends KnownLinkedEntry {
 /// message's id (`stanzaId`) and who wrote it (`participant`, in both forms
 /// when the stanza gives both).
 final class LinkedReply {
-  const LinkedReply({required this.id, required this.author, this.preview});
+  const LinkedReply({
+    required this.id,
+    required this.author,
+    required this.fromThisAccount,
+    this.preview,
+  });
 
   /// The quoted message's id, in the same chat.
   final LinkedMessageId id;
 
   final LinkedSender author;
 
+  /// Whether this account wrote the quoted message: [author] is the
+  /// account, by its LID or its phone number. The writer knows the
+  /// account's ids and the reader needn't.
+  final bool fromThisAccount;
+
   /// The quoted text as the reply carries it, when it carries any.
   final String? preview;
 
   /// [json] as a reply, read strictly.
   factory LinkedReply.fromJson(JsonObject json) {
-    _allowOnly(json, const {'id', 'author', 'preview'}, 'LinkedReply');
+    _allowOnly(json, const {
+      'id',
+      'author',
+      'fromThisAccount',
+      'preview',
+    }, 'LinkedReply');
     return LinkedReply(
       id: _messageId(json, 'id'),
       author: LinkedSender.fromJson(json.object('author')),
+      fromThisAccount: json.boolean('fromThisAccount'),
       preview: json.stringOrNull('preview'),
     );
   }
@@ -170,6 +199,7 @@ final class LinkedReply {
   JsonObject toJson() => JsonObject.of({
     'id': id.value,
     'author': author.toJson(),
+    'fromThisAccount': fromThisAccount,
     'preview': ?preview,
   });
 }
