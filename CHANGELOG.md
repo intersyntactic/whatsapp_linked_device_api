@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- `LinkedChat.address()`, the chat as an `AddressInExternalSystem`
+  (`whatsapp-linked:<jid>`), and `LinkedChat.parseAddress`, which reads one back, or null
+  for another source or a JID a chat refuses.
+- `LinkedSender.actorId()`, the sender as an `ActorId` (`whatsapp-linked:<jid>`), by
+  `LinkedSender.actorJid`: the LID when there is one, else the phone number.
+  `LinkedSender.actorJidOf` reads back that JID, or null for another source, a group or a
+  device.
+- Depends on is_conversation_vocabulary and is_shapes, for those two types.
+
 ## 0.2.0
 
 - **Breaking:** `LinkedMessage.mentionsThisAccount`, whether the message @mentions this

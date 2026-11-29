@@ -5,7 +5,7 @@ description: >-
   records it and whatsapp_module reads it back.
 # Between releases main is `<next>-dev`, so whoever builds on it by path or
 # git ref can see it moves; the release commit drops `-dev`.
-version: 0.2.0
+version: 0.3.0
 repository: https://github.com/intersyntactic/whatsapp_linked_device_api
 
 environment:
@@ -13,6 +13,8 @@ environment:
 
 dependencies:
   checked_json: ^0.4.0
+  is_conversation_vocabulary: ^0.2.1
+  is_shapes: ^0.6.1
 
 dev_dependencies:
   analyzer: ^14.7.0
