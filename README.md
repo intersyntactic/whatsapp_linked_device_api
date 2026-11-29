@@ -66,6 +66,20 @@ These are the linked device's addresses. They are not the Cloud API's ids that
 `is_conversation_vocabulary`'s `WhatsAppChat` uses, although both name a phone number by the
 same digits.
 
+## Outside this package
+
+Outside, a chat is an `AddressInExternalSystem` and a person is an `ActorId`, both written
+`whatsapp-linked:<jid>`. This package is the only place that format is written or read, so
+the module that writes one and the driver that reads it back can't disagree:
+
+- `chat.address()` is the chat's address, and `LinkedChat.parseAddress(address)` reads it
+  back: the same chat, or null for an address of another source or a JID a chat refuses.
+- `sender.actorId()` is the sender's actor id, by `sender.actorJid`: the LID when there is
+  one, since it names the person the same in every chat, else the phone number.
+  `LinkedSender.actorJidOf(id)` reads back that JID, or null for another source, a group or
+  a device. It gives back the JID, not a `LinkedSender`, because an actor id holds one
+  address: a sender that had both a LID and a phone number would come back with only one.
+
 ## How the relay records it
 
 Each entry is recorded with `is_docking_station_api`'s `encodeRelayedEvent`, under source

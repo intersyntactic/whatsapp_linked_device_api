@@ -2,7 +2,9 @@
 library;
 
 import 'package:checked_json/checked_json.dart';
+import 'package:is_shapes/is_shapes.dart' show ActorId;
 
+import 'linked_source.dart';
 import 'whatsapp_jid.dart';
 
 /// Which kind of entry a JSON object's `kind` names.
@@ -303,6 +305,31 @@ final class LinkedSender {
 
   final WhatsAppJid? lid;
   final WhatsAppJid? phoneNumber;
+
+  /// The one address this sender is an actor by: the LID when there is
+  /// one, which names the person the same in every chat, else the phone
+  /// number.
+  // [of] refuses a sender with neither, so one is always there.
+  WhatsAppJid get actorJid => lid ?? phoneNumber!;
+
+  /// The sender as an actor, `whatsapp-linked:<jid>` for [actorJid].
+  /// [actorJidOf] reads back the JID, not the sender: an actor id holds one
+  /// address, so a sender that had both loses one.
+  ActorId actorId() =>
+      // A JID is printable ASCII with no spaces, so the id always parses.
+      ActorId.parse(withLinkedSource(actorJid.value))!;
+
+  /// The JID [id] names, the [actorJid] of the sender [actorId] made it
+  /// from; null unless it is `whatsapp-linked:` and then a LID or a phone
+  /// number.
+  static WhatsAppJid? actorJidOf(ActorId id) =>
+      switch (withoutLinkedSource(id.value)) {
+        final text? => switch (WhatsAppJid.parse(text)) {
+          final jid? when jid.server != WhatsAppJidServer.group => jid,
+          _ => null,
+        },
+        null => null,
+      };
 
   JsonObject toJson() =>
       JsonObject.of({'lid': ?lid?.value, 'phoneNumber': ?phoneNumber?.value});

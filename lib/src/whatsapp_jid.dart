@@ -2,6 +2,11 @@
 /// names messages by.
 library;
 
+import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
+    show AddressInExternalSystem;
+
+import 'linked_source.dart';
+
 /// Which server a [WhatsAppJid] is on, which says what it names.
 enum WhatsAppJidServer {
   /// A person, by phone number: `61400000000@s.whatsapp.net`.
@@ -90,6 +95,20 @@ final class LinkedChat {
     final jid? => of(jid),
     null => null,
   };
+
+  /// [address] as a chat; null unless it is `whatsapp-linked:` and then a
+  /// LID or a group's address, the form [address] writes.
+  static LinkedChat? parseAddress(AddressInExternalSystem address) =>
+      switch (withoutLinkedSource(address.value)) {
+        final jid? => parse(jid),
+        null => null,
+      };
+
+  /// The chat as an address in an external system, `whatsapp-linked:<jid>`,
+  /// which [parseAddress] reads back.
+  AddressInExternalSystem address() =>
+      // A JID is printable ASCII with no spaces, so the address always parses.
+      AddressInExternalSystem.parse(withLinkedSource(value))!;
 
   /// Whether it is a group rather than a direct message.
   bool get isGroup => jid.server == WhatsAppJidServer.group;
