@@ -25,9 +25,11 @@ void main() {
     sentAt: sentAt,
     fromThisAccount: false,
     content: const LinkedText('agreed'),
+    mentionsThisAccount: false,
     replyTo: LinkedReply(
       id: _id('3EB0C127D4A5B2F1A8E9'),
       author: LinkedSender.of(lid: _jid('987654321098765@lid'))!,
+      fromThisAccount: true,
       preview: 'shall we?',
     ),
   );
@@ -39,6 +41,7 @@ void main() {
     sentAt: sentAt,
     fromThisAccount: false,
     content: const LinkedText('hello'),
+    mentionsThisAccount: true,
   );
   final poll = LinkedMessage(
     chat: groupChat,
@@ -51,6 +54,7 @@ void main() {
       options: ['Pho', 'Ramen'],
       selectableCount: 1,
     ),
+    mentionsThisAccount: false,
   );
   final vote = LinkedPollVote(
     chat: groupChat,
@@ -94,6 +98,7 @@ void main() {
         'sentAt': '2026-11-28T03:41:07.000Z',
         'fromThisAccount': false,
         'content': {'kind': 'text', 'text': 'hello'},
+        'mentionsThisAccount': true,
       }),
     );
   });
@@ -103,8 +108,16 @@ void main() {
     expect(reply.toJson().object('replyTo'), {
       'id': '3EB0C127D4A5B2F1A8E9',
       'author': {'lid': '987654321098765@lid'},
+      'fromThisAccount': true,
       'preview': 'shall we?',
     });
+  });
+
+  test('a message says whether it is addressed to this account', () {
+    final back = _roundTrip(message) as LinkedMessage;
+    expect(back.mentionsThisAccount, isTrue);
+    final quoted = (_roundTrip(reply) as LinkedMessage).replyTo;
+    expect(quoted?.fromThisAccount, isTrue);
   });
 
   test('a direct message\'s chat is a LID, never a phone number', () {
@@ -121,6 +134,7 @@ void main() {
       sentAt: sentAt.toLocal(),
       fromThisAccount: false,
       content: const LinkedText('x'),
+      mentionsThisAccount: false,
     );
     expect(local.toJson().string('sentAt'), '2026-11-28T03:41:07.000Z');
   });
@@ -165,6 +179,20 @@ void main() {
         'a reply with no author',
         good.withFields({
           'replyTo': {'id': '3EB0'},
+        }),
+      ),
+      ('no mentionsThisAccount', good.without(['mentionsThisAccount'])),
+      (
+        'a mentionsThisAccount that is not a bool',
+        good.withFields({'mentionsThisAccount': 'yes'}),
+      ),
+      (
+        'a reply with no fromThisAccount',
+        good.withFields({
+          'replyTo': {
+            'id': '3EB0',
+            'author': {'lid': '987654321098765@lid'},
+          },
         }),
       ),
       ('a local sentAt', good.withFields({'sentAt': '2026-11-28T03:41:07'})),
