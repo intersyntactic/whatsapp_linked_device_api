@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Depends on is_conversation_vocabulary ^0.3.0, so `LinkedChat.address()` hands back the
+  same `AddressInExternalSystem` that `RepliesThroughDriverToAddress` takes. No API of
+  this package changes.
+
 ## 0.3.0
 
 - `LinkedChat.address()`, the chat as an `AddressInExternalSystem`
