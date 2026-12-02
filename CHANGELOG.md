@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Depends on checked_json ^0.5.0, is_shapes ^0.6.2 and is_conversation_vocabulary ^0.3.1.
+  No API of this package changes.
+
 ## 0.4.0
 
 - Depends on is_conversation_vocabulary ^0.3.0, so `LinkedChat.address()` hands back the
