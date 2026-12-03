@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- Depends on is_shapes ^0.7.0 and is_conversation_vocabulary ^0.3.3. No API of this
+  package changes.
+
 ## 0.4.1
 
 - Depends on checked_json ^0.5.0, is_shapes ^0.6.2 and is_conversation_vocabulary ^0.3.1.
