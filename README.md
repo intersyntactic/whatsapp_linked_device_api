@@ -1,5 +1,9 @@
 # is_whatsapp_linked_device_api
 
+> **Retired.** 0.4.2 is the last release. Nothing depends on this package any more:
+> [whatsapp_module](https://github.com/intersyntactic/whatsapp_module) now defines these entry
+> types itself, with the same wire format, and owns the `whatsapp-linked:` addresses.
+
 What a WhatsApp linked device reports. The linked device
 ([whatsapp_linked_device](https://github.com/intersyntactic/whatsapp_linked_device))
 writes one entry per event it receives, and its relay records each one; whatsapp_module
